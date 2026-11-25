@@ -1,0 +1,7 @@
+# Always use LF line endings, also on Windows.
+# PHPCS (WordPress Coding Standards) reports CRLF line endings as errors.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.zip binary
