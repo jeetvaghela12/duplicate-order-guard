@@ -10,7 +10,10 @@ namespace DuplicateOrderGuard;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * All SQL for the plugin lives here.
+ * All SQL for the plugin lives here, and every query uses $wpdb->prepare().
+ *
+ * Methods throw a RuntimeException when the database reports an error,
+ * so the guard can catch it and "fail open" (let the checkout through).
  *
  * All dates are stored in UTC.
  */
@@ -26,6 +29,16 @@ final class Store {
 	 * Option that remembers which table version is installed.
 	 */
 	const DB_VERSION_OPTION = 'duplicate_order_guard_db_version';
+
+	/**
+	 * Row state: a checkout with this fingerprint is still running.
+	 */
+	const STATE_LOCKED = 'locked';
+
+	/**
+	 * Row state: an order was created for this fingerprint.
+	 */
+	const STATE_ORDERED = 'ordered';
 
 	/**
 	 * Full name of the fingerprints table, with the site's table prefix.
@@ -87,6 +100,88 @@ KEY expires_at (expires_at)
 	public static function maybe_upgrade() {
 		if ( self::DB_VERSION !== get_option( self::DB_VERSION_OPTION ) ) {
 			self::create_tables();
+		}
+	}
+
+	/**
+	 * Try to claim a fingerprint for this checkout attempt.
+	 *
+	 * INSERT IGNORE together with the UNIQUE index makes this atomic:
+	 * if two requests arrive at the same moment, the database lets only
+	 * one of them insert the row. The other one gets "0 rows affected".
+	 *
+	 * @param string $fingerprint  64 character hash.
+	 * @param int    $lock_seconds How long the lock lasts.
+	 * @param int    $now          Current Unix time.
+	 * @return bool True if we claimed it, false if a row already exists.
+	 * @throws \RuntimeException On a database error.
+	 */
+	public static function claim( $fingerprint, $lock_seconds, $now ) {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table, no WordPress API for it.
+		$result = $wpdb->query(
+			$wpdb->prepare(
+				'INSERT IGNORE INTO %i (fingerprint, order_id, state, created_at, expires_at) VALUES (%s, NULL, %s, %s, %s)',
+				self::table(),
+				$fingerprint,
+				self::STATE_LOCKED,
+				self::to_mysql_date( $now ),
+				self::to_mysql_date( $now + $lock_seconds )
+			)
+		);
+
+		self::throw_on_error( $result );
+
+		return 1 === (int) $result;
+	}
+
+	/**
+	 * Read the row for a fingerprint.
+	 *
+	 * @param string $fingerprint 64 character hash.
+	 * @return object|null Row with id, fingerprint, order_id, state, created_at, expires_at.
+	 * @throws \RuntimeException On a database error.
+	 */
+	public static function find( $fingerprint ) {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table, and the value must always be fresh.
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				'SELECT id, fingerprint, order_id, state, created_at, expires_at FROM %i WHERE fingerprint = %s',
+				self::table(),
+				$fingerprint
+			)
+		);
+
+		self::throw_on_error();
+
+		return $row ? $row : null;
+	}
+
+	/**
+	 * Unix time to a MySQL DATETIME string in UTC.
+	 *
+	 * @param int $timestamp Unix time.
+	 * @return string For example "2026-11-26 09:30:00".
+	 */
+	public static function to_mysql_date( $timestamp ) {
+		return gmdate( 'Y-m-d H:i:s', (int) $timestamp );
+	}
+
+	/**
+	 * Throw if the last query failed.
+	 *
+	 * @param int|bool|null $result Return value of $wpdb->query(), or null to only check last_error.
+	 * @return void
+	 * @throws \RuntimeException On a database error.
+	 */
+	private static function throw_on_error( $result = null ) {
+		global $wpdb;
+
+		if ( false === $result || '' !== $wpdb->last_error ) {
+			throw new \RuntimeException( 'Duplicate Order Guard database error: ' . esc_html( $wpdb->last_error ) );
 		}
 	}
 }
