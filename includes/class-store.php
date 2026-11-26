@@ -161,6 +161,111 @@ KEY expires_at (expires_at)
 	}
 
 	/**
+	 * Take over an existing row for a new attempt.
+	 *
+	 * Used when the old row has expired, or its order failed or was cancelled.
+	 *
+	 * The WHERE checks the state and expiry we read earlier. If two requests
+	 * try at the same moment, the first UPDATE changes both values, so the
+	 * second UPDATE matches 0 rows and that request loses. No race.
+	 *
+	 * @param object $row          Row from find().
+	 * @param int    $lock_seconds How long the new lock lasts.
+	 * @param int    $now          Current Unix time.
+	 * @return bool True if we re-claimed it.
+	 * @throws \RuntimeException On a database error.
+	 */
+	public static function reclaim( $row, $lock_seconds, $now ) {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table, no WordPress API for it.
+		$result = $wpdb->query(
+			$wpdb->prepare(
+				'UPDATE %i SET order_id = NULL, state = %s, created_at = %s, expires_at = %s WHERE id = %d AND state = %s AND expires_at = %s',
+				self::table(),
+				self::STATE_LOCKED,
+				self::to_mysql_date( $now ),
+				self::to_mysql_date( $now + $lock_seconds ),
+				(int) $row->id,
+				$row->state,
+				$row->expires_at
+			)
+		);
+
+		self::throw_on_error( $result );
+
+		return 1 === (int) $result;
+	}
+
+	/**
+	 * Remember the order that was created for a fingerprint.
+	 *
+	 * The row moves from "locked" to "ordered", and its expiry moves to the
+	 * end of the time window (for example 10 minutes from now).
+	 *
+	 * @param string $fingerprint    64 character hash.
+	 * @param int    $order_id       New order ID.
+	 * @param int    $window_seconds How long repeat orders are blocked.
+	 * @param int    $now            Current Unix time.
+	 * @return bool True if the row was updated.
+	 * @throws \RuntimeException On a database error.
+	 */
+	public static function mark_ordered( $fingerprint, $order_id, $window_seconds, $now ) {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table, no WordPress API for it.
+		$result = $wpdb->query(
+			$wpdb->prepare(
+				'UPDATE %i SET order_id = %d, state = %s, expires_at = %s WHERE fingerprint = %s',
+				self::table(),
+				absint( $order_id ),
+				self::STATE_ORDERED,
+				self::to_mysql_date( $now + $window_seconds ),
+				$fingerprint
+			)
+		);
+
+		self::throw_on_error( $result );
+
+		return 1 === (int) $result;
+	}
+
+	/**
+	 * Delete rows whose expiry time has passed. Keeps the table small.
+	 *
+	 * @param int $now Current Unix time.
+	 * @return int Number of deleted rows.
+	 * @throws \RuntimeException On a database error.
+	 */
+	public static function delete_expired( $now ) {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table, no WordPress API for it.
+		$result = $wpdb->query(
+			$wpdb->prepare(
+				'DELETE FROM %i WHERE expires_at <= %s',
+				self::table(),
+				self::to_mysql_date( $now )
+			)
+		);
+
+		self::throw_on_error( $result );
+
+		return (int) $result;
+	}
+
+	/**
+	 * Has this row's expiry time passed?
+	 *
+	 * @param object $row Row from find().
+	 * @param int    $now Current Unix time.
+	 * @return bool
+	 */
+	public static function is_expired( $row, $now ) {
+		return self::from_mysql_date( $row->expires_at ) <= $now;
+	}
+
+	/**
 	 * Unix time to a MySQL DATETIME string in UTC.
 	 *
 	 * @param int $timestamp Unix time.
@@ -168,6 +273,16 @@ KEY expires_at (expires_at)
 	 */
 	public static function to_mysql_date( $timestamp ) {
 		return gmdate( 'Y-m-d H:i:s', (int) $timestamp );
+	}
+
+	/**
+	 * MySQL DATETIME string in UTC to Unix time.
+	 *
+	 * @param string $date For example "2026-11-26 09:30:00".
+	 * @return int
+	 */
+	public static function from_mysql_date( $date ) {
+		return (int) strtotime( $date . ' UTC' );
 	}
 
 	/**
