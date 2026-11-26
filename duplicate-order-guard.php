@@ -45,5 +45,7 @@ spl_autoload_register(
 	}
 );
 
+register_activation_hook( __FILE__, array( 'DuplicateOrderGuard\Plugin', 'activate' ) );
+
 add_action( 'before_woocommerce_init', array( 'DuplicateOrderGuard\Plugin', 'declare_compatibility' ) );
 add_action( 'plugins_loaded', array( 'DuplicateOrderGuard\Plugin', 'boot' ) );

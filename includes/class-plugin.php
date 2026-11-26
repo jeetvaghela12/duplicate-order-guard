@@ -29,6 +29,16 @@ final class Plugin {
 		}
 
 		add_action( 'init', array( __CLASS__, 'load_textdomain' ) );
+		add_action( 'admin_init', array( Store::class, 'maybe_upgrade' ) );
+	}
+
+	/**
+	 * Runs once when the plugin is activated: create our table.
+	 *
+	 * @return void
+	 */
+	public static function activate() {
+		Store::create_tables();
 	}
 
 	/**
