@@ -117,9 +117,8 @@ final class Guard {
 				: self::block( self::REASON_IN_PROGRESS );
 		}
 
-		// An expired row no longer protects anything.
 		if ( Store::is_expired( $row, $now ) ) {
-			return self::allow();
+			return self::try_reclaim( $row, $fingerprint, $lock_seconds, $now );
 		}
 
 		// Another request with the same fingerprint is still running (double-click).
@@ -129,12 +128,17 @@ final class Guard {
 
 		$order = $row->order_id ? wc_get_order( (int) $row->order_id ) : false;
 
-		if ( $order && in_array( $order->get_status(), Settings::paid_statuses(), true ) ) {
+		// The order was deleted, so there is nothing left to protect.
+		if ( ! $order ) {
+			return self::try_reclaim( $row, $fingerprint, $lock_seconds, $now );
+		}
+
+		if ( in_array( $order->get_status(), Settings::paid_statuses(), true ) ) {
 			return self::block( self::REASON_ALREADY_PLACED, $order->get_id() );
 		}
 
-		// The order is not paid: let the checkout through.
-		return self::allow();
+		// Failed, cancelled or older pending order: allow a fair retry.
+		return self::try_reclaim( $row, $fingerprint, $lock_seconds, $now );
 	}
 
 	/**
@@ -176,6 +180,24 @@ final class Guard {
 		$message = str_replace( '{order_number}', '', $message );
 
 		return trim( (string) preg_replace( '/ {2,}/', ' ', $message ) );
+	}
+
+	/**
+	 * Re-claim an old row for this attempt.
+	 *
+	 * @param object $row          Row from the store.
+	 * @param string $fingerprint  64 character hash.
+	 * @param int    $lock_seconds Lock time.
+	 * @param int    $now          Current Unix time.
+	 * @return array Decision.
+	 */
+	private static function try_reclaim( $row, $fingerprint, $lock_seconds, $now ) {
+		if ( Store::reclaim( $row, $lock_seconds, $now ) ) {
+			return self::allow_and_remember( $fingerprint );
+		}
+
+		// Another request re-claimed the row a moment before us.
+		return self::block( self::REASON_IN_PROGRESS );
 	}
 
 	/**
