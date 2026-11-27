@@ -20,12 +20,20 @@ final class Guard {
 	const REASON_IN_PROGRESS = 'in_progress';
 
 	/**
+	 * Fingerprint claimed by this request. Saved with the order once it is created.
+	 *
+	 * @var string|null
+	 */
+	private static $claimed_fingerprint = null;
+
+	/**
 	 * Connect the guard to WooCommerce.
 	 *
 	 * @return void
 	 */
 	public static function register() {
 		add_action( 'woocommerce_after_checkout_validation', array( __CLASS__, 'check_checkout' ), 10, 2 );
+		add_action( 'woocommerce_checkout_order_processed', array( __CLASS__, 'remember_order' ), 10, 1 );
 	}
 
 	/**
@@ -92,7 +100,7 @@ final class Guard {
 
 		// No row yet: this is a new checkout.
 		if ( Store::claim( $fingerprint, $lock_seconds, $now ) ) {
-			return self::allow();
+			return self::allow_and_remember( $fingerprint );
 		}
 
 		$row = Store::find( $fingerprint );
@@ -100,7 +108,7 @@ final class Guard {
 		// The row was deleted between our two queries (cleanup). Try once more.
 		if ( null === $row ) {
 			return Store::claim( $fingerprint, $lock_seconds, $now )
-				? self::allow()
+				? self::allow_and_remember( $fingerprint )
 				: self::block( self::REASON_IN_PROGRESS );
 		}
 
@@ -110,6 +118,39 @@ final class Guard {
 		}
 
 		// Anything else: let the checkout through.
+		return self::allow();
+	}
+
+	/**
+	 * After WooCommerce creates the order, save its ID on our row.
+	 *
+	 * @param int $order_id New order ID.
+	 * @return void
+	 */
+	public static function remember_order( $order_id ) {
+		if ( null === self::$claimed_fingerprint ) {
+			return;
+		}
+
+		$fingerprint               = self::$claimed_fingerprint;
+		self::$claimed_fingerprint = null;
+
+		try {
+			Store::mark_ordered( $fingerprint, $order_id, Settings::window_seconds(), time() );
+		} catch ( \Throwable $e ) {
+			Logger::error( 'Could not save order ' . absint( $order_id ) . '. ' . $e->getMessage() );
+		}
+	}
+
+	/**
+	 * Allow, and remember the fingerprint so the new order can be saved on it.
+	 *
+	 * @param string $fingerprint 64 character hash.
+	 * @return array Decision.
+	 */
+	private static function allow_and_remember( $fingerprint ) {
+		self::$claimed_fingerprint = $fingerprint;
+
 		return self::allow();
 	}
 
