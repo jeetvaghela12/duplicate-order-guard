@@ -30,6 +30,8 @@ final class Plugin {
 
 		add_action( 'init', array( __CLASS__, 'load_textdomain' ) );
 		add_action( 'admin_init', array( Store::class, 'maybe_upgrade' ) );
+
+		Guard::register();
 	}
 
 	/**
