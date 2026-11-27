@@ -137,6 +137,11 @@ final class Guard {
 			return self::block( self::REASON_ALREADY_PLACED, $order->get_id() );
 		}
 
+		// The order was created moments ago and its payment is still running.
+		if ( 'pending' === $order->get_status() && self::is_recent( $order, $lock_seconds, $now ) ) {
+			return self::block( self::REASON_IN_PROGRESS, $order->get_id() );
+		}
+
 		// Failed, cancelled or older pending order: allow a fair retry.
 		return self::try_reclaim( $row, $fingerprint, $lock_seconds, $now );
 	}
@@ -198,6 +203,20 @@ final class Guard {
 
 		// Another request re-claimed the row a moment before us.
 		return self::block( self::REASON_IN_PROGRESS );
+	}
+
+	/**
+	 * Was the order created less than $seconds ago?
+	 *
+	 * @param \WC_Order $order   Order.
+	 * @param int       $seconds Seconds.
+	 * @param int       $now     Current Unix time.
+	 * @return bool
+	 */
+	private static function is_recent( $order, $seconds, $now ) {
+		$created = $order->get_date_created();
+
+		return $created && ( $now - $created->getTimestamp() ) < $seconds;
 	}
 
 	/**
