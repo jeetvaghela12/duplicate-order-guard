@@ -20,6 +20,11 @@ final class Guard {
 	const REASON_IN_PROGRESS = 'in_progress';
 
 	/**
+	 * Block reason: the same order was already placed and paid.
+	 */
+	const REASON_ALREADY_PLACED = 'already_placed';
+
+	/**
 	 * Fingerprint claimed by this request. Saved with the order once it is created.
 	 *
 	 * @var string|null
@@ -84,7 +89,7 @@ final class Guard {
 		}
 
 		Logger::info( 'Blocked ' . $summary );
-		$errors->add( 'duplicate_order_guard', wp_kses_post( Settings::message_in_progress() ) );
+		$errors->add( 'duplicate_order_guard', self::message( $decision, (array) $data ) );
 	}
 
 	/**
@@ -112,12 +117,23 @@ final class Guard {
 				: self::block( self::REASON_IN_PROGRESS );
 		}
 
+		// An expired row no longer protects anything.
+		if ( Store::is_expired( $row, $now ) ) {
+			return self::allow();
+		}
+
 		// Another request with the same fingerprint is still running (double-click).
-		if ( Store::STATE_LOCKED === $row->state && ! Store::is_expired( $row, $now ) ) {
+		if ( Store::STATE_LOCKED === $row->state ) {
 			return self::block( self::REASON_IN_PROGRESS );
 		}
 
-		// Anything else: let the checkout through.
+		$order = $row->order_id ? wc_get_order( (int) $row->order_id ) : false;
+
+		if ( $order && in_array( $order->get_status(), Settings::paid_statuses(), true ) ) {
+			return self::block( self::REASON_ALREADY_PLACED, $order->get_id() );
+		}
+
+		// The order is not paid: let the checkout through.
 		return self::allow();
 	}
 
@@ -140,6 +156,70 @@ final class Guard {
 		} catch ( \Throwable $e ) {
 			Logger::error( 'Could not save order ' . absint( $order_id ) . '. ' . $e->getMessage() );
 		}
+	}
+
+	/**
+	 * Put the order number into the "already placed" message, or remove the
+	 * placeholder when the number must not be shown.
+	 *
+	 * @param string $message Message with an optional {order_number} placeholder.
+	 * @param string $number  Order number like "#123", or "" to hide it.
+	 * @return string
+	 */
+	public static function fill_order_number( $message, $number ) {
+		if ( '' !== $number ) {
+			return str_replace( '{order_number}', $number, $message );
+		}
+
+		// "this order ({order_number})." becomes "this order.".
+		$message = preg_replace( '/\s*\(\s*\{order_number\}\s*\)/', '', $message );
+		$message = str_replace( '{order_number}', '', $message );
+
+		return trim( (string) preg_replace( '/ {2,}/', ' ', $message ) );
+	}
+
+	/**
+	 * Build the message for the shopper.
+	 *
+	 * The order number is only shown to the owner of that order.
+	 *
+	 * @param array $decision Decision.
+	 * @param array $data     Posted checkout data.
+	 * @return string
+	 */
+	private static function message( $decision, $data ) {
+		if ( self::REASON_ALREADY_PLACED !== $decision['reason'] ) {
+			return wp_kses_post( Settings::message_in_progress() );
+		}
+
+		$order  = wc_get_order( $decision['order_id'] );
+		$number = ( $order && self::is_order_owner( $order, $data ) ) ? '#' . $order->get_order_number() : '';
+
+		return wp_kses_post( self::fill_order_number( Settings::message_already_placed(), $number ) );
+	}
+
+	/**
+	 * Is the current shopper the owner of this order?
+	 *
+	 * Logged in: the order belongs to their account.
+	 * Guest: the order is a guest order with the same billing email.
+	 *
+	 * @param \WC_Order $order Order.
+	 * @param array     $data  Posted checkout data.
+	 * @return bool
+	 */
+	private static function is_order_owner( $order, $data ) {
+		$user_id = get_current_user_id();
+
+		if ( $user_id > 0 ) {
+			return (int) $order->get_customer_id() === $user_id;
+		}
+
+		$email = isset( $data['billing_email'] ) ? strtolower( trim( (string) $data['billing_email'] ) ) : '';
+
+		return 0 === (int) $order->get_customer_id()
+			&& '' !== $email
+			&& strtolower( $order->get_billing_email() ) === $email;
 	}
 
 	/**
