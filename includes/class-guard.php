@@ -37,7 +37,8 @@ final class Guard {
 	 * @return void
 	 */
 	public static function register() {
-		add_action( 'woocommerce_after_checkout_validation', array( __CLASS__, 'check_checkout' ), 10, 2 );
+		// Priority 999: run after WooCommerce and other plugins have checked the form.
+		add_action( 'woocommerce_after_checkout_validation', array( __CLASS__, 'check_checkout' ), 999, 2 );
 		add_action( 'woocommerce_checkout_order_processed', array( __CLASS__, 'remember_order' ), 10, 1 );
 	}
 
@@ -50,6 +51,12 @@ final class Guard {
 	 */
 	public static function check_checkout( $data, $errors ) {
 		if ( ! Settings::is_enabled() || ! $errors instanceof \WP_Error ) {
+			return;
+		}
+
+		// The form already has errors, so WooCommerce will not create an order.
+		// Taking a lock now would block the shopper's next, corrected submit.
+		if ( $errors->has_errors() ) {
 			return;
 		}
 
