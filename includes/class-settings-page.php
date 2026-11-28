@@ -51,6 +51,45 @@ final class Settings_Page {
 		add_filter( $prefix . 'window_minutes', array( Settings::class, 'clean_window_minutes' ) );
 		add_filter( $prefix . 'lock_seconds', array( Settings::class, 'clean_lock_seconds' ) );
 		add_filter( $prefix . 'paid_statuses', array( __CLASS__, 'clean_paid_statuses' ) );
+
+		// "Settings" link under the plugin name on the Plugins page.
+		add_filter( 'plugin_action_links_' . plugin_basename( DUPLICATE_ORDER_GUARD_FILE ), array( __CLASS__, 'add_plugin_link' ) );
+	}
+
+	/**
+	 * Address of our settings section.
+	 *
+	 * @return string
+	 */
+	public static function url() {
+		return admin_url( 'admin.php?page=wc-settings&tab=advanced&section=' . self::SECTION );
+	}
+
+	/**
+	 * Add a "Settings" link before "Deactivate" on the Plugins page.
+	 *
+	 * Only shown to users who can open the settings page.
+	 *
+	 * @param array $links Action links for our plugin.
+	 * @return array
+	 */
+	public static function add_plugin_link( $links ) {
+		$links = (array) $links;
+
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			return $links;
+		}
+
+		array_unshift(
+			$links,
+			sprintf(
+				'<a href="%s">%s</a>',
+				esc_url( self::url() ),
+				esc_html__( 'Settings', 'duplicate-order-guard' )
+			)
+		);
+
+		return $links;
 	}
 
 	/**
