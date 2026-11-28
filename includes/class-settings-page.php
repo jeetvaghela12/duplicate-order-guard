@@ -37,6 +37,42 @@ final class Settings_Page {
 	public static function register() {
 		add_filter( 'woocommerce_get_sections_advanced', array( __CLASS__, 'add_section' ) );
 		add_filter( 'woocommerce_get_settings_advanced', array( __CLASS__, 'add_settings' ), 10, 2 );
+
+		/*
+		 * Clean values before WooCommerce saves them.
+		 *
+		 * WooCommerce already handles the other fields: checkboxes become
+		 * "yes" or "no", the select only accepts its own options, and
+		 * textareas go through wp_kses_post(). Number fields and
+		 * multiselects get only a basic clean, so we add our own checks.
+		 */
+		$prefix = 'woocommerce_admin_settings_sanitize_option_' . Settings::PREFIX;
+
+		add_filter( $prefix . 'window_minutes', array( Settings::class, 'clean_window_minutes' ) );
+		add_filter( $prefix . 'lock_seconds', array( Settings::class, 'clean_lock_seconds' ) );
+		add_filter( $prefix . 'paid_statuses', array( __CLASS__, 'clean_paid_statuses' ) );
+	}
+
+	/**
+	 * Keep only statuses that are on the list we offer.
+	 *
+	 * This stops a hand-made request from saving "failed" or "pending" as
+	 * paid, which would block shoppers from retrying a failed payment.
+	 * If nothing valid is left, the defaults are saved, because the guard
+	 * would use the defaults anyway.
+	 *
+	 * @param mixed $value Posted value.
+	 * @return string[] Status slugs.
+	 */
+	public static function clean_paid_statuses( $value ) {
+		$allowed  = array_keys( self::status_options() );
+		$statuses = array_values( array_intersect( array_map( 'strval', (array) $value ), $allowed ) );
+
+		if ( empty( $statuses ) ) {
+			$statuses = array_values( array_intersect( Settings::DEFAULT_PAID_STATUSES, $allowed ) );
+		}
+
+		return $statuses;
 	}
 
 	/**
@@ -104,10 +140,10 @@ final class Settings_Page {
 				'title'             => __( 'Time window (minutes)', 'duplicate-order-guard' ),
 				'id'                => $prefix . 'window_minutes',
 				'type'              => 'number',
-				'default'           => '10',
+				'default'           => (string) Settings::WINDOW_DEFAULT,
 				'custom_attributes' => array(
-					'min'  => 1,
-					'max'  => 120,
+					'min'  => Settings::WINDOW_MIN,
+					'max'  => Settings::WINDOW_MAX,
 					'step' => 1,
 				),
 				'desc_tip'          => __( 'After an order is placed, the exact same order is blocked for this long. 1 to 120 minutes.', 'duplicate-order-guard' ),
@@ -116,10 +152,10 @@ final class Settings_Page {
 				'title'             => __( 'Lock time (seconds)', 'duplicate-order-guard' ),
 				'id'                => $prefix . 'lock_seconds',
 				'type'              => 'number',
-				'default'           => '15',
+				'default'           => (string) Settings::LOCK_DEFAULT,
 				'custom_attributes' => array(
-					'min'  => 5,
-					'max'  => 120,
+					'min'  => Settings::LOCK_MIN,
+					'max'  => Settings::LOCK_MAX,
 					'step' => 1,
 				),
 				'desc_tip'          => __( 'How long a running checkout keeps its lock, to stop double-clicks. 5 to 120 seconds.', 'duplicate-order-guard' ),
@@ -129,7 +165,7 @@ final class Settings_Page {
 				'id'       => $prefix . 'paid_statuses',
 				'type'     => 'multiselect',
 				'class'    => 'wc-enhanced-select',
-				'default'  => array( 'processing', 'on-hold', 'completed' ),
+				'default'  => Settings::DEFAULT_PAID_STATUSES,
 				'options'  => self::status_options(),
 				'desc_tip' => __( 'An earlier order in one of these statuses counts as already placed.', 'duplicate-order-guard' ),
 			),

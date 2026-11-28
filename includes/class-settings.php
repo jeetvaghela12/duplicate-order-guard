@@ -35,6 +35,25 @@ final class Settings {
 	const MODE_MONITOR = 'monitor';
 
 	/**
+	 * Time window limits, in minutes.
+	 */
+	const WINDOW_MIN     = 1;
+	const WINDOW_MAX     = 120;
+	const WINDOW_DEFAULT = 10;
+
+	/**
+	 * Lock time limits, in seconds.
+	 */
+	const LOCK_MIN     = 5;
+	const LOCK_MAX     = 120;
+	const LOCK_DEFAULT = 15;
+
+	/**
+	 * Order statuses that count as "already placed" when nothing else is set.
+	 */
+	const DEFAULT_PAID_STATUSES = array( 'processing', 'on-hold', 'completed' );
+
+	/**
 	 * Is the guard switched on?
 	 *
 	 * @return bool
@@ -58,7 +77,19 @@ final class Settings {
 	 * @return int Seconds. Between 1 and 120 minutes, default 10 minutes.
 	 */
 	public static function window_seconds() {
-		return self::number_in_range( get_option( self::PREFIX . 'window_minutes', 10 ), 1, 120, 10 ) * MINUTE_IN_SECONDS;
+		return self::clean_window_minutes( get_option( self::PREFIX . 'window_minutes', self::WINDOW_DEFAULT ) ) * MINUTE_IN_SECONDS;
+	}
+
+	/**
+	 * Clean a time window value: a whole number of minutes inside the allowed range.
+	 *
+	 * Used when reading the setting and when saving it.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return int Minutes.
+	 */
+	public static function clean_window_minutes( $value ) {
+		return self::number_in_range( $value, self::WINDOW_MIN, self::WINDOW_MAX, self::WINDOW_DEFAULT );
 	}
 
 	/**
@@ -67,7 +98,19 @@ final class Settings {
 	 * @return int Seconds. Between 5 and 120, default 15.
 	 */
 	public static function lock_seconds() {
-		return self::number_in_range( get_option( self::PREFIX . 'lock_seconds', 15 ), 5, 120, 15 );
+		return self::clean_lock_seconds( get_option( self::PREFIX . 'lock_seconds', self::LOCK_DEFAULT ) );
+	}
+
+	/**
+	 * Clean a lock time value: a whole number of seconds inside the allowed range.
+	 *
+	 * Used when reading the setting and when saving it.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return int Seconds.
+	 */
+	public static function clean_lock_seconds( $value ) {
+		return self::number_in_range( $value, self::LOCK_MIN, self::LOCK_MAX, self::LOCK_DEFAULT );
 	}
 
 	/**
@@ -76,10 +119,10 @@ final class Settings {
 	 * @return string[] Status slugs without the "wc-" prefix, for example "processing".
 	 */
 	public static function paid_statuses() {
-		$statuses = get_option( self::PREFIX . 'paid_statuses', array( 'processing', 'on-hold', 'completed' ) );
+		$statuses = get_option( self::PREFIX . 'paid_statuses', self::DEFAULT_PAID_STATUSES );
 
 		if ( ! is_array( $statuses ) || empty( $statuses ) ) {
-			$statuses = array( 'processing', 'on-hold', 'completed' );
+			$statuses = self::DEFAULT_PAID_STATUSES;
 		}
 
 		return array_values(
@@ -144,12 +187,14 @@ final class Settings {
 	}
 
 	/**
-	 * Turn a stored value into a whole number inside a range.
+	 * Turn a value into a whole number inside a range.
 	 *
-	 * @param mixed $value    Stored value.
+	 * Too small becomes $min, too big becomes $max (so -5 becomes $min, not 5).
+	 *
+	 * @param mixed $value    Stored or posted value.
 	 * @param int   $min      Lowest allowed value.
 	 * @param int   $max      Highest allowed value.
-	 * @param int   $fallback Value to use when the stored value is not a number.
+	 * @param int   $fallback Value to use when the value is not a number.
 	 * @return int
 	 */
 	private static function number_in_range( $value, $min, $max, $fallback ) {
@@ -157,6 +202,6 @@ final class Settings {
 			return $fallback;
 		}
 
-		return max( $min, min( $max, absint( $value ) ) );
+		return max( $min, min( $max, (int) $value ) );
 	}
 }
