@@ -109,11 +109,7 @@ final class Settings {
 	public static function message_in_progress() {
 		$message = (string) get_option( self::PREFIX . 'message_in_progress', '' );
 
-		if ( '' === trim( $message ) ) {
-			$message = __( 'Your order is already being processed. Please wait a moment and check your email.', 'duplicate-order-guard' );
-		}
-
-		return $message;
+		return '' === trim( $message ) ? self::default_message_in_progress() : $message;
 	}
 
 	/**
@@ -126,11 +122,25 @@ final class Settings {
 	public static function message_already_placed() {
 		$message = (string) get_option( self::PREFIX . 'message_already_placed', '' );
 
-		if ( '' === trim( $message ) ) {
-			$message = __( 'It looks like you already placed this order ({order_number}). Check your email or My Account. To buy again, change your cart or wait a few minutes.', 'duplicate-order-guard' );
-		}
+		return '' === trim( $message ) ? self::default_message_already_placed() : $message;
+	}
 
-		return $message;
+	/**
+	 * Default "in progress" message, used when the setting is empty.
+	 *
+	 * @return string
+	 */
+	public static function default_message_in_progress() {
+		return __( 'Your order is already being processed. Please wait a moment and check your email.', 'duplicate-order-guard' );
+	}
+
+	/**
+	 * Default "already placed" message, used when the setting is empty.
+	 *
+	 * @return string
+	 */
+	public static function default_message_already_placed() {
+		return __( 'It looks like you already placed this order ({order_number}). Check your email or My Account. To buy again, change your cart or wait a few minutes.', 'duplicate-order-guard' );
 	}
 
 	/**

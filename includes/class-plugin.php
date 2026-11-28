@@ -32,15 +32,10 @@ final class Plugin {
 		add_action( 'admin_init', array( Store::class, 'maybe_upgrade' ) );
 
 		Guard::register();
-	}
 
-	/**
-	 * Runs once when the plugin is activated: create our table.
-	 *
-	 * @return void
-	 */
-	public static function activate() {
-		Store::create_tables();
+		if ( is_admin() ) {
+			Settings_Page::register();
+		}
 	}
 
 	/**
