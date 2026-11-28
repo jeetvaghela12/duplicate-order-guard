@@ -39,6 +39,17 @@ final class Plugin {
 	}
 
 	/**
+	 * Runs once when the plugin is activated: create our table.
+	 *
+	 * Connected with register_activation_hook() in the main plugin file.
+	 *
+	 * @return void
+	 */
+	public static function activate() {
+		Store::create_tables();
+	}
+
+	/**
 	 * Tell WooCommerce which of its features we support.
 	 *
 	 * HPOS (custom order tables): yes, because we only use WooCommerce CRUD functions.
