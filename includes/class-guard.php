@@ -54,9 +54,13 @@ final class Guard {
 			return;
 		}
 
-		// The form already has errors, so WooCommerce will not create an order.
-		// Taking a lock now would block the shopper's next, corrected submit.
-		if ( $errors->has_errors() ) {
+		/*
+		 * Only take a lock when WooCommerce is really going to create an order.
+		 * WooCommerce creates it only when the submit is not an "update totals"
+		 * submit and there are no error notices. If we took a lock in the other
+		 * cases, the shopper's next, real submit would be wrongly blocked.
+		 */
+		if ( ! self::will_create_order( (array) $data, $errors ) ) {
 			return;
 		}
 
@@ -192,6 +196,38 @@ final class Guard {
 		$message = str_replace( '{order_number}', '', $message );
 
 		return trim( (string) preg_replace( '/ {2,}/', ' ', $message ) );
+	}
+
+	/**
+	 * Will WooCommerce create an order for this submit?
+	 *
+	 * Mirrors the check in WC_Checkout::process_checkout(). No order is created when:
+	 * - the form has validation errors;
+	 * - errors were added as notices instead (payment gateways and many other
+	 *   plugins use wc_add_notice() for their checks);
+	 * - the submit only updates totals. With JavaScript off, the
+	 *   "Update country / region" button does this, and so does pressing Enter
+	 *   in a form field.
+	 *
+	 * @param array     $data   Posted checkout data.
+	 * @param \WP_Error $errors Errors found so far.
+	 * @return bool
+	 */
+	private static function will_create_order( $data, $errors ) {
+		if ( $errors->has_errors() ) {
+			return false;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce checked the checkout nonce before this hook.
+		if ( ! empty( $data['woocommerce_checkout_update_totals'] ) || isset( $_POST['woocommerce_checkout_update_totals'] ) ) {
+			return false;
+		}
+
+		if ( function_exists( 'wc_notice_count' ) && wc_notice_count( 'error' ) > 0 ) {
+			return false;
+		}
+
+		return true;
 	}
 
 	/**
