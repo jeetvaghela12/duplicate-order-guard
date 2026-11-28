@@ -3,7 +3,7 @@
  * Plugin Name:          Duplicate Order Guard
  * Plugin URI:           https://github.com/jeetvaghela12/duplicate-order-guard
  * Description:          Stops the same WooCommerce order from being placed twice by mistake (double-clicks, page refreshes, resent requests).
- * Version:              0.1.0-dev
+ * Version:              0.1.0
  * Requires at least:    6.4
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -20,7 +20,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'DUPLICATE_ORDER_GUARD_VERSION', '0.1.0-dev' );
+define( 'DUPLICATE_ORDER_GUARD_VERSION', '0.1.0' );
 define( 'DUPLICATE_ORDER_GUARD_FILE', __FILE__ );
 define( 'DUPLICATE_ORDER_GUARD_DIR', plugin_dir_path( __FILE__ ) );
 

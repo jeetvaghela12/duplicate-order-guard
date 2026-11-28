@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes to this project are listed here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
+
+## [0.1.0] - 2026-11-28
+
+### Added
+
+- Fingerprint of customer, cart items, total and currency (and optionally the shipping address), stored only as a SHA-256 hash.
+- Custom table with an atomic claim (`INSERT IGNORE` on a UNIQUE index) and a race-free re-claim.
+- Classic checkout guard that blocks a second submit while the first checkout is still running, and blocks a repeat of a paid order inside the time window.
+- "Already placed" message with the order number, shown only to the owner of that order.
+- Fair retry after a failed, cancelled or old pending order, an expired row or a deleted order.
+- A pending order created moments ago counts as still in progress.
+- No lock when WooCommerce will not create the order: form errors, error notices and "update totals" submits.
+- Settings section under WooCommerce > Settings > Advanced, with values checked on save, and a Settings link on the Plugins page.
+- Monitor mode that logs what would have been blocked, without blocking.
+- Fail open: database errors are logged and the checkout is allowed.
+- HPOS compatibility declared. The Checkout block is declared not compatible yet.
+
+[0.1.0]: https://github.com/jeetvaghela12/duplicate-order-guard/releases/tag/v0.1.0
