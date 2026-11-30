@@ -14,6 +14,7 @@
  * Text Domain:          duplicate-order-guard
  * Domain Path:          /languages
  * WC requires at least: 8.0
+ * WC tested up to:     11.3
  *
  * @package DuplicateOrderGuard
  */
