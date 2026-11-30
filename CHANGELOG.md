@@ -2,6 +2,19 @@
 
 All notable changes to this project are listed here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `tools/double-submit.py`, a small script that sends the same checkout several times at once, to reproduce the problem and check the fix.
+- `phpcs.xml.dist` with the WordPress Coding Standards ruleset used for this plugin.
+- Screenshot of the message a shopper sees.
+
+### Changed
+
+- README: test results, "Try it yourself" section and install steps.
+- Plugin header: `WC tested up to: 11.3`.
+
 ## [0.1.0] - 2026-11-28
 
 ### Added
@@ -18,4 +31,5 @@ All notable changes to this project are listed here. The format is based on [Kee
 - Fail open: database errors are logged and the checkout is allowed.
 - HPOS compatibility declared. The Checkout block is declared not compatible yet.
 
+[Unreleased]: https://github.com/jeetvaghela12/duplicate-order-guard/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/jeetvaghela12/duplicate-order-guard/releases/tag/v0.1.0
