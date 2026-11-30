@@ -128,18 +128,23 @@ Requirements: WordPress 6.4+, WooCommerce 8.0+, PHP 7.4+.
 
 ## Try it yourself
 
-`tools/double-submit.py` sends the same checkout several times at once, like an impatient shopper on a slow connection. It needs only Python 3. Use it on a local test store with the classic checkout and Cash on delivery turned on.
+`tools/double-submit.py` sends the same checkout several times at once, like an impatient shopper on a slow connection. It needs only Python 3. Use it on a local test store with Cash on delivery turned on.
 
 ```bash
+# Classic checkout (needs the [woocommerce_checkout] page)
 python3 tools/double-submit.py --product 12
+
+# Checkout block (Store API)
+python3 tools/double-submit.py --product 12 --store-api
 ```
 
-Results on a local test store (3 requests at once, a new cart for each run):
+Results on a local test store with WooCommerce 11.3.1 (3 requests at once, a new cart for each run):
 
 | | Orders created per run |
 | --- | --- |
-| Plugin off | 2, 3, 3 |
-| Plugin on | 1, 1, 1, 1, 1 |
+| Classic checkout, plugin off | 2, 3, 3 |
+| Classic checkout, plugin on | 1, 1, 1, 1, 1 |
+| Checkout block (Store API), plugin on | 3, 2, 2 (not covered yet, see [Known limitations](#known-limitations)) |
 
 ## Testing
 

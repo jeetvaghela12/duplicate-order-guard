@@ -9,6 +9,7 @@ All notable changes to this project are listed here. The format is based on [Kee
 - `tools/double-submit.py`, a small script that sends the same checkout several times at once, to reproduce the problem and check the fix.
 - `phpcs.xml.dist` with the WordPress Coding Standards ruleset used for this plugin.
 - Screenshot of the message a shopper sees.
+- `--store-api` option for `tools/double-submit.py`, to send the same Checkout block (Store API) checkout several times at once.
 
 ### Changed
 
