@@ -15,3 +15,7 @@
 Thumbs.db
 .idea/
 .vscode/
+
+# Coding standards tools (composer install)
+/vendor/
+composer.lock

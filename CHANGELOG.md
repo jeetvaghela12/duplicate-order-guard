@@ -10,11 +10,18 @@ All notable changes to this project are listed here. The format is based on [Kee
 - `phpcs.xml.dist` with the WordPress Coding Standards ruleset used for this plugin.
 - Screenshot of the message a shopper sees.
 - `--store-api` option for `tools/double-submit.py`, to send the same Checkout block (Store API) checkout several times at once.
+- GitHub Actions workflow that runs PHPCS (WordPress Coding Standards), a PHP 7.4+ compatibility check and a syntax check on PHP 7.4 to 8.4.
+- `composer.json` with the coding standards tools, and a `composer lint` command.
 
 ### Changed
 
 - README: test results, "Try it yourself" section and install steps.
 - Plugin header: `WC tested up to: 11.3`.
+- Plugin header: removed `Domain Path`, because there is no `languages` folder yet.
+
+### Fixed
+
+- The autoloader comment named a class that does not exist.
 
 ## [0.1.0] - 2026-11-28
 

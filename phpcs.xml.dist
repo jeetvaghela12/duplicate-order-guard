@@ -17,6 +17,9 @@
 
 	<rule ref="WordPress"/>
 
+	<!-- Code must still run on the lowest PHP version above. -->
+	<rule ref="PHPCompatibilityWP"/>
+
 	<rule ref="WordPress.WP.I18n">
 		<properties>
 			<property name="text_domain" type="array">

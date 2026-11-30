@@ -4,6 +4,7 @@
 ![WooCommerce 8.0+](https://img.shields.io/badge/WooCommerce-8.0%2B-7f54b3)
 ![PHP 7.4+](https://img.shields.io/badge/PHP-7.4%2B-777bb4)
 ![License GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-green)
+[![Lint](https://github.com/jeetvaghela12/duplicate-order-guard/actions/workflows/lint.yml/badge.svg)](https://github.com/jeetvaghela12/duplicate-order-guard/actions/workflows/lint.yml)
 
 A small WooCommerce plugin that stops the same order from being placed twice by mistake.
 
@@ -105,7 +106,7 @@ Values are checked when they are saved and again when they are read, so an out-o
 
 ## Install
 
-**On a store:** download the zip from the [latest release](https://github.com/jeetvaghela12/duplicate-order-guard/releases), then go to **Plugins > Add New Plugin > Upload Plugin**. WooCommerce must be active.
+**On a store:** download **Source code (zip)** from the [latest release](https://github.com/jeetvaghela12/duplicate-order-guard/releases), then go to **Plugins > Add New Plugin > Upload Plugin**. WooCommerce must be active.
 
 **For development:** needs [Node.js](https://nodejs.org) and [Docker](https://www.docker.com/products/docker-desktop/).
 
@@ -168,7 +169,14 @@ v0.1.0 was tested on a local store with WordPress 7.1.5, WooCommerce 11.3.1, PHP
 | 14 | Shop Manager and Subscriber open the settings | Shop Manager can, Subscriber gets "not allowed" (403) |
 | 15 | WooCommerce deactivated | Admin notice shown, site keeps working |
 
-The code passes PHPCS with the WordPress Coding Standards (ruleset in `phpcs.xml.dist`). Automated PHPUnit tests and a GitHub Actions workflow are planned for v0.2.
+Every push runs three checks in GitHub Actions: PHPCS with the WordPress Coding Standards (ruleset in `phpcs.xml.dist`), a PHP 7.4+ compatibility check, and a syntax check on PHP 7.4 to 8.4. To run the coding standards on your computer:
+
+```bash
+composer install
+composer lint
+```
+
+Automated PHPUnit tests are planned for v0.2.
 
 ## Known limitations
 
@@ -181,7 +189,7 @@ The code passes PHPCS with the WordPress Coding Standards (ruleset in `phpcs.xml
 
 ## Roadmap
 
-- **v0.2:** PHPUnit tests, PHPCS in GitHub Actions, a blocked attempts page, private order notes, daily cleanup, uninstall cleanup, privacy policy text.
+- **v0.2:** PHPUnit tests, a blocked attempts page, private order notes, daily cleanup, uninstall cleanup, privacy policy text.
 - **v0.3:** Checkout block (Store API) support with the same rules, plus tests.
 - **v0.4:** WP-CLI commands, translation file, `readme.txt` for the WordPress.org plugin directory.
 
