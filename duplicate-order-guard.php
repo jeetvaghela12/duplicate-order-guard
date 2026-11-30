@@ -12,7 +12,6 @@
  * License:              GPL-2.0-or-later
  * License URI:          https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:          duplicate-order-guard
- * Domain Path:          /languages
  * WC requires at least: 8.0
  * WC tested up to:     11.3
  *
@@ -27,7 +26,7 @@ define( 'DUPLICATE_ORDER_GUARD_DIR', plugin_dir_path( __FILE__ ) );
 
 /*
  * Small autoloader for our own classes.
- * DuplicateOrderGuard\Admin_Page lives in includes/class-admin-page.php.
+ * DuplicateOrderGuard\Settings_Page lives in includes/class-settings-page.php.
  */
 spl_autoload_register(
 	static function ( $class_name ) {
