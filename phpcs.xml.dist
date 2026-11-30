@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<ruleset name="Duplicate Order Guard">
+	<description>Coding standards for Duplicate Order Guard.</description>
+
+	<file>.</file>
+	<exclude-pattern>/vendor/*</exclude-pattern>
+	<exclude-pattern>/node_modules/*</exclude-pattern>
+
+	<arg name="extensions" value="php"/>
+	<arg name="colors"/>
+	<arg value="sp"/>
+
+	<!-- Lowest PHP version we support. -->
+	<config name="testVersion" value="7.4-"/>
+	<!-- Lowest WordPress version we support. -->
+	<config name="minimum_wp_version" value="6.4"/>
+
+	<rule ref="WordPress"/>
+
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="duplicate-order-guard"/>
+			</property>
+		</properties>
+	</rule>
+
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="duplicate_order_guard"/>
+				<element value="DuplicateOrderGuard"/>
+			</property>
+		</properties>
+	</rule>
+
+	<!-- manage_woocommerce is added by WooCommerce. -->
+	<rule ref="WordPress.WP.Capabilities">
+		<properties>
+			<property name="custom_capabilities" type="array">
+				<element value="manage_woocommerce"/>
+			</property>
+		</properties>
+	</rule>
+
+	<!-- Test files follow PHPUnit naming, not WordPress file naming. -->
+	<rule ref="WordPress.Files.FileName.InvalidClassFileName">
+		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
+</ruleset>
