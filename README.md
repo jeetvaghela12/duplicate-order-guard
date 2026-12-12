@@ -100,6 +100,29 @@ with the same fingerprint (customer + items + total + currency)
 - The flagged order gets a private note that names the earlier order and how far apart they were placed, and the meta key `_duplicate_order_guard_duplicate_of` with the earlier order ID.
 - The plugin never cancels or refunds. The store owner compares the two orders and decides.
 
+![Note on a flagged order](docs/flagged-order-note.png)
+
+### For AI agents (WooCommerce MCP)
+
+WooCommerce 11.3 added an experimental API that lets extensions add their own data to WooCommerce abilities, which AI agents use through the WooCommerce MCP server. Duplicate Order Guard uses it, so an agent that reads orders can see which ones were flagged and why.
+
+Turn on **Extensible abilities** under **WooCommerce > Settings > Advanced > Features** (experimental). Then `woocommerce/orders-query` gets:
+
+| What | Where | Value |
+| --- | --- | --- |
+| Field | `extensions.duplicate_order_guard.duplicate_of` on each order | ID of the earlier order. Missing when the order was not flagged. |
+| Filter | `filters.extensions.duplicate_order_guard.flagged` | `true`: only flagged orders. `false`: leave them out. |
+
+For example, "show me orders that may be duplicates" becomes:
+
+```json
+{ "filters": { "extensions": { "duplicate_order_guard": { "flagged": true } } } }
+```
+
+Each order in the answer then has `"extensions": { "duplicate_order_guard": { "duplicate_of": 12 } }`. With the feature off, nothing changes.
+
+WooCommerce 11.3 and 11.4 expect the field schema under different names (`schema` and `output_schema`). The plugin passes both, so it works on both versions.
+
 ## Design decisions and trade-offs
 
 - **A custom table with a UNIQUE index, not transients.** With transients, two requests that arrive at the same moment can both read "nothing here" and both go on to create an order. Here the claim is a single `INSERT IGNORE` on a UNIQUE fingerprint column, so the database lets exactly one request win. Re-claiming an old row is an `UPDATE ... WHERE id = X AND state = Y AND expires_at = Z`, so only one request can re-claim it too.
@@ -232,6 +255,14 @@ Flag mode was tested on the same store (WooCommerce 11.3.1), with both order sto
 | F11 | Flag duplicates turned off | Never flags |
 | F12 | Repeat outside the time window | Not flagged |
 | F13 | Card-style payment (`payment_complete()`) | Flagged, paid date kept |
+
+The agent field and filter were tested with WP-CLI through `wp_get_ability( 'woocommerce/orders-query' )` on WooCommerce 11.3.1 and 11.4.0-beta.2, with Extensible abilities on.
+
+| # | Test | Result |
+| --- | --- | --- |
+| A1 | Read a flagged order and its original | Flagged order has `duplicate_of` with the original ID. The original has no field |
+| A2 | Filter `flagged: true` | Only flagged orders |
+| A3 | Filter `flagged: false` | Flagged orders left out, the original still listed |
 
 Every push runs three checks in GitHub Actions: PHPCS with the WordPress Coding Standards (ruleset in `phpcs.xml.dist`), a PHP 7.4+ compatibility check, and a syntax check on PHP 7.4 to 8.4. To run the coding standards on your computer:
 

@@ -33,6 +33,7 @@ final class Plugin {
 
 		Guard::register();
 		Flagger::register();
+		Abilities::register();
 
 		if ( is_admin() ) {
 			Settings_Page::register();

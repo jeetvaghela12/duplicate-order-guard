@@ -14,12 +14,15 @@ All notable changes to this project are listed here. The format is based on [Kee
 - `composer.json` with the coding standards tools, and a `composer lint` command.
 - Flag mode: when a paid order repeats a paid order from the same customer inside the time window, the later order is put On hold with a private note, and the site admin gets an email. Works with the classic checkout and the Checkout block. The plugin never cancels or refunds. On by default, with a "Flag duplicates" setting to turn it off. Monitor mode only logs it.
 - A second flag check 60 seconds after payment (Action Scheduler), for orders paid at the very same moment.
+- AI agents: with WooCommerce's experimental Extensible abilities feature on, `woocommerce/orders-query` returns `extensions.duplicate_order_guard.duplicate_of` on flagged orders and accepts the filter `filters.extensions.duplicate_order_guard.flagged`. Works on WooCommerce 11.3 and 11.4.
+- Screenshot of the note on a flagged order.
 - Filters `duplicate_order_guard_order_fingerprint_parts`, `duplicate_order_guard_flag_sources` and `duplicate_order_guard_flag_email_recipient`, and the action `duplicate_order_guard_flagged`.
 
 ### Changed
 
 - README: test results, "Try it yourself" section and install steps.
 - README and settings text: blocking works with the classic checkout, flagging works with both checkouts.
+- Settings screenshot now shows the "Flag duplicates" setting.
 - Plugin header: `WC tested up to: 11.3`.
 - Plugin header: removed `Domain Path`, because there is no `languages` folder yet.
 
