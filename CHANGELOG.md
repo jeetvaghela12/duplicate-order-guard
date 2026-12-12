@@ -12,10 +12,14 @@ All notable changes to this project are listed here. The format is based on [Kee
 - `--store-api` option for `tools/double-submit.py`, to send the same Checkout block (Store API) checkout several times at once.
 - GitHub Actions workflow that runs PHPCS (WordPress Coding Standards), a PHP 7.4+ compatibility check and a syntax check on PHP 7.4 to 8.4.
 - `composer.json` with the coding standards tools, and a `composer lint` command.
+- Flag mode: when a paid order repeats a paid order from the same customer inside the time window, the later order is put On hold with a private note, and the site admin gets an email. Works with the classic checkout and the Checkout block. The plugin never cancels or refunds. On by default, with a "Flag duplicates" setting to turn it off. Monitor mode only logs it.
+- A second flag check 60 seconds after payment (Action Scheduler), for orders paid at the very same moment.
+- Filters `duplicate_order_guard_order_fingerprint_parts`, `duplicate_order_guard_flag_sources` and `duplicate_order_guard_flag_email_recipient`, and the action `duplicate_order_guard_flagged`.
 
 ### Changed
 
 - README: test results, "Try it yourself" section and install steps.
+- README and settings text: blocking works with the classic checkout, flagging works with both checkouts.
 - Plugin header: `WC tested up to: 11.3`.
 - Plugin header: removed `Domain Path`, because there is no `languages` folder yet.
 

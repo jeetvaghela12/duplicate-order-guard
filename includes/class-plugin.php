@@ -32,6 +32,7 @@ final class Plugin {
 		add_action( 'admin_init', array( Store::class, 'maybe_upgrade' ) );
 
 		Guard::register();
+		Flagger::register();
 
 		if ( is_admin() ) {
 			Settings_Page::register();

@@ -72,6 +72,15 @@ final class Settings {
 	}
 
 	/**
+	 * Is flag mode on? It puts a paid repeat order on hold.
+	 *
+	 * @return bool
+	 */
+	public static function is_flag_enabled() {
+		return 'no' !== get_option( self::PREFIX . 'flag_enabled', 'yes' );
+	}
+
+	/**
 	 * How long a paid order blocks a repeat of the same order.
 	 *
 	 * @return int Seconds. Between 1 and 120 minutes, default 10 minutes.

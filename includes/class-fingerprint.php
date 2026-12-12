@@ -65,6 +65,76 @@ final class Fingerprint {
 	}
 
 	/**
+	 * Build the fingerprint of an order that already exists.
+	 *
+	 * Uses the same parts as from_checkout(), taken from the saved order, so
+	 * two orders for the same customer, items, total and currency get the
+	 * same hash. Used by flag mode.
+	 *
+	 * @param \WC_Order $order            Order.
+	 * @param bool      $include_shipping Whether the shipping address is part of the fingerprint.
+	 * @return string 64 character hex hash, or "" when the order has no products.
+	 */
+	public static function from_order( \WC_Order $order, $include_shipping ) {
+		$items = array();
+
+		foreach ( $order->get_items( 'line_item' ) as $item ) {
+			$items[] = array(
+				'product_id'   => $item->get_product_id(),
+				'variation_id' => $item->get_variation_id(),
+				'quantity'     => $item->get_quantity(),
+			);
+		}
+
+		if ( empty( $items ) ) {
+			return '';
+		}
+
+		$parts = array(
+			'version'  => self::VERSION_TAG,
+			'site'     => get_current_blog_id(),
+			'customer' => self::customer_key( $order->get_customer_id(), $order->get_billing_email() ),
+			'items'    => self::normalize_items( $items ),
+			'total'    => self::normalize_total( $order->get_total( 'edit' ) ),
+			'currency' => self::normalize_currency( $order->get_currency() ),
+		);
+
+		if ( $include_shipping ) {
+			$parts['shipping'] = self::address_hash( self::shipping_address_from_order( $order ) );
+		}
+
+		/**
+		 * Filters the parts used to build the fingerprint of a saved order.
+		 *
+		 * @param array     $parts Normalized fingerprint parts.
+		 * @param \WC_Order $order The order.
+		 */
+		$parts = apply_filters( 'duplicate_order_guard_order_fingerprint_parts', $parts, $order );
+
+		return self::hash_parts( $parts );
+	}
+
+	/**
+	 * The address a saved order ships to: the shipping address if it has
+	 * one, otherwise the billing address. Same fields as from_checkout().
+	 *
+	 * @param \WC_Order $order Order.
+	 * @return array Address fields.
+	 */
+	public static function shipping_address_from_order( \WC_Order $order ) {
+		$type    = $order->has_shipping_address() ? 'shipping' : 'billing';
+		$fields  = array( 'address_1', 'address_2', 'city', 'state', 'postcode', 'country' );
+		$address = array();
+
+		foreach ( $fields as $field ) {
+			$getter            = 'get_' . $type . '_' . $field;
+			$address[ $field ] = (string) $order->$getter();
+		}
+
+		return $address;
+	}
+
+	/**
 	 * Hash the final list of parts.
 	 *
 	 * @param array $parts Normalized parts.

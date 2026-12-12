@@ -153,7 +153,7 @@ final class Settings_Page {
 			array(
 				'title' => __( 'Duplicate Order Guard', 'duplicate-order-guard' ),
 				'type'  => 'title',
-				'desc'  => __( 'Stops the same order from being placed twice by mistake, for example after a double-click, a page refresh or a slow payment. Works with the classic checkout.', 'duplicate-order-guard' ),
+				'desc'  => __( 'Stops the same order from being placed twice by mistake, for example after a double-click, a page refresh or a slow payment. Blocking works with the classic checkout. Flagging works with the classic checkout and the Checkout block.', 'duplicate-order-guard' ),
 				'id'    => $prefix . 'options',
 			),
 			array(
@@ -173,7 +173,15 @@ final class Settings_Page {
 					Settings::MODE_BLOCK   => __( 'Block duplicate orders', 'duplicate-order-guard' ),
 					Settings::MODE_MONITOR => __( 'Monitor only (log, never block)', 'duplicate-order-guard' ),
 				),
-				'desc_tip' => __( 'Try Monitor mode first. It writes what would have been blocked to WooCommerce > Status > Logs, without affecting shoppers.', 'duplicate-order-guard' ),
+				'desc_tip' => __( 'Try Monitor mode first. It writes what would have been blocked or flagged to WooCommerce > Status > Logs, without affecting shoppers or orders.', 'duplicate-order-guard' ),
+			),
+			array(
+				'title'    => __( 'Flag duplicates', 'duplicate-order-guard' ),
+				'desc'     => __( 'Put a paid order on hold when it repeats a paid order placed shortly before', 'duplicate-order-guard' ),
+				'id'       => $prefix . 'flag_enabled',
+				'type'     => 'checkbox',
+				'default'  => 'yes',
+				'desc_tip' => __( 'Catches duplicates that were created anyway, for example on the Checkout block or when requests arrive at the same moment. The order gets a note and the site admin gets an email. Nothing is cancelled or refunded.', 'duplicate-order-guard' ),
 			),
 			array(
 				'title'             => __( 'Time window (minutes)', 'duplicate-order-guard' ),
@@ -185,7 +193,7 @@ final class Settings_Page {
 					'max'  => Settings::WINDOW_MAX,
 					'step' => 1,
 				),
-				'desc_tip'          => __( 'After an order is placed, the exact same order is blocked for this long. 1 to 120 minutes.', 'duplicate-order-guard' ),
+				'desc_tip'          => __( 'After an order is placed, the exact same order is blocked or flagged for this long. 1 to 120 minutes.', 'duplicate-order-guard' ),
 			),
 			array(
 				'title'             => __( 'Lock time (seconds)', 'duplicate-order-guard' ),

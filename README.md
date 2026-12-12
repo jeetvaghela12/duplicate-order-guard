@@ -22,6 +22,7 @@ This is easy to reproduce. On a local test store without this plugin, sending th
 - Blocks a repeat of a paid order for a few minutes (10 by default). The message includes the order number, so the shopper knows the first order went through.
 - Still lets shoppers retry when a payment failed, and still lets them buy the same thing again with a different cart or after the time window.
 - Never stops real sales if something goes wrong: on a database error it logs the problem and lets the checkout through.
+- **Flag mode:** if a duplicate gets created anyway (for example on the Checkout block, which blocking does not cover yet), the extra paid order is put **On hold** with a note, and the store owner gets an email. It is not shipped by mistake, and nothing is cancelled or refunded without a person looking at it.
 
 ## How it works
 
@@ -69,6 +70,36 @@ The order number in the "already placed" message is shown only to the owner of t
 
 The guard only takes a lock when WooCommerce is really going to create an order. It does nothing when the form has errors, when the payment gateway or another plugin has added an error notice, or when the submit only updates totals.
 
+### Flag mode
+
+Blocking happens before an order exists. Flag mode is a second safety net that runs after an order is paid, so it works with the classic checkout and the Checkout block alike.
+
+```
+Order goes from "not paid" to a paid status (Processing by default)
+        |
+        v
+Placed by a shopper? (created_via is "checkout" or "store-api")
+        |
+        v
+Look for an earlier paid order from the same customer inside the time window
+with the same fingerprint (customer + items + total + currency)
+        |
+   +----+-------------------+
+   |                        |
+ found                  not found
+   |                        |
+   v                        v
+ put THIS order On hold,  check once more after 60 seconds
+ add a note, email the    (Action Scheduler), because orders paid at
+ site admin               the very same moment cannot see each other yet
+```
+
+- Only the later order is flagged. The first order is never touched, so the real order still ships.
+- Orders created by staff in the admin or through the REST API are never flagged.
+- In Monitor mode, flag mode only writes "would have flagged" to the log.
+- The flagged order gets a private note that names the earlier order and how far apart they were placed, and the meta key `_duplicate_order_guard_duplicate_of` with the earlier order ID.
+- The plugin never cancels or refunds. The store owner compares the two orders and decides.
+
 ## Design decisions and trade-offs
 
 - **A custom table with a UNIQUE index, not transients.** With transients, two requests that arrive at the same moment can both read "nothing here" and both go on to create an order. Here the claim is a single `INSERT IGNORE` on a UNIQUE fingerprint column, so the database lets exactly one request win. Re-claiming an old row is an `UPDATE ... WHERE id = X AND state = Y AND expires_at = Z`, so only one request can re-claim it too.
@@ -88,8 +119,9 @@ The guard only takes a lock when WooCommerce is really going to create an order.
 | Setting | Default | Notes |
 | --- | --- | --- |
 | Enable | On | Master switch. |
-| Mode | Block | **Monitor** never blocks. It only writes what would have been blocked to **WooCommerce > Status > Logs** (source `duplicate-order-guard`). Good for trying the plugin on a live store first. |
-| Time window | 10 minutes | 1 to 120. |
+| Mode | Block | **Monitor** never blocks or flags. It only writes what would have been blocked or flagged to **WooCommerce > Status > Logs** (source `duplicate-order-guard`). Good for trying the plugin on a live store first. |
+| Flag duplicates | On | Puts a paid repeat order On hold, adds a note and emails the site admin. Works with the classic checkout and the Checkout block. |
+| Time window | 10 minutes | 1 to 120. Used for blocking and for flagging. |
 | Lock time | 15 seconds | 5 to 120. |
 | Paid order statuses | Processing, On hold, Completed | Orders in these statuses count as "already placed". Pending, failed and cancelled cannot be chosen, so a failed payment can always be retried. |
 | Shipping address | Off | Turn on if customers often send the same items to different addresses, for example as gifts. |
@@ -103,6 +135,13 @@ Values are checked when they are saved and again when they are read, so an out-o
 | --- | --- | --- |
 | `duplicate_order_guard_fingerprint_parts` | `$parts`, `$data` | Add or change fingerprint parts. |
 | `duplicate_order_guard_should_block` | `$decision`, `$fingerprint`, `$data` | Override the final decision (`block`, `reason`, `order_id`). |
+| `duplicate_order_guard_order_fingerprint_parts` | `$parts`, `$order` | Add or change fingerprint parts of a saved order (flag mode). |
+| `duplicate_order_guard_flag_sources` | `$sources`, `$order` | Which `created_via` values flag mode checks. Default `checkout` and `store-api`. |
+| `duplicate_order_guard_flag_email_recipient` | `$recipient`, `$order`, `$original` | Who gets the "possible duplicate" email. Return an empty string to send none. |
+
+| Action | Arguments | Use |
+| --- | --- | --- |
+| `duplicate_order_guard_flagged` | `$order`, `$original` | Runs after an order was put on hold as a possible duplicate. For example, send a Slack message. |
 
 ## Install
 
@@ -119,7 +158,7 @@ wp-env start
 
 Then open http://localhost:8888/wp-admin (user `admin`, password `password`). WooCommerce and this plugin are installed and active.
 
-New WooCommerce stores use the Checkout block. This version supports the classic checkout only, so edit the Checkout page, select the Checkout block and choose **Switch to classic checkout**. Or do it with WP-CLI (7 is the Checkout page ID on a fresh wp-env site):
+New WooCommerce stores use the Checkout block. Blocking supports the classic checkout only (flag mode works with both), so to try blocking, edit the Checkout page, select the Checkout block and choose **Switch to classic checkout**. Or do it with WP-CLI (7 is the Checkout page ID on a fresh wp-env site):
 
 ```bash
 wp-env run cli wp post update 7 --post_content="[woocommerce_checkout]"
@@ -145,7 +184,14 @@ Results on a local test store with WooCommerce 11.3.1 (3 requests at once, a new
 | --- | --- |
 | Classic checkout, plugin off | 2, 3, 3 |
 | Classic checkout, plugin on | 1, 1, 1, 1, 1 |
-| Checkout block (Store API), plugin on | 3, 2, 2 (not covered yet, see [Known limitations](#known-limitations)) |
+| Checkout block (Store API), plugin on, before flag mode | 3, 2, 2 (blocking does not cover it yet, see [Known limitations](#known-limitations)) |
+| Checkout block (Store API), plugin on, flag mode on | 2 orders: 1 Processing, 1 On hold. With 5 requests at once: 5 orders, 1 Processing, 4 On hold |
+
+With flag mode on, check the order statuses after the run:
+
+```bash
+wp-env run cli -- wp wc shop_order list --user=1 --fields=id,status,created_via --per_page=10
+```
 
 ## Testing
 
@@ -169,6 +215,24 @@ v0.1.0 was tested on a local store with WordPress 7.1.5, WooCommerce 11.3.1, PHP
 | 14 | Shop Manager and Subscriber open the settings | Shop Manager can, Subscriber gets "not allowed" (403) |
 | 15 | WooCommerce deactivated | Admin notice shown, site keeps working |
 
+Flag mode was tested on the same store (WooCommerce 11.3.1), with both order storage options (HPOS and the older posts storage), using WP-CLI scripts and real Checkout block requests from `tools/double-submit.py`.
+
+| # | Test | Result |
+| --- | --- | --- |
+| F1 | First paid order | Stays Processing |
+| F2 | Same customer and items, paid a moment later | On hold, note names the first order, one email sent, first order untouched |
+| F3 | Same customer, different quantity | Not flagged |
+| F4 | Different customer, same items | Not flagged |
+| F5 | Same order created in the admin | Not flagged |
+| F6 | Checkout block (`store-api`) repeat | Flagged, points at the earliest order |
+| F7 | Later order paid before the earlier one | Not flagged at first, flagged by the second check after 60 seconds. The earlier order is never flagged |
+| F8 | Original and repeat both On hold (for example bank transfer) | Repeat gets the note and the duplicate meta |
+| F9 | Logged-in customer, different billing emails | Flagged (matched by account) |
+| F10 | Monitor mode | Order stays Processing, "would have flagged" in the log |
+| F11 | Flag duplicates turned off | Never flags |
+| F12 | Repeat outside the time window | Not flagged |
+| F13 | Card-style payment (`payment_complete()`) | Flagged, paid date kept |
+
 Every push runs three checks in GitHub Actions: PHPCS with the WordPress Coding Standards (ruleset in `phpcs.xml.dist`), a PHP 7.4+ compatibility check, and a syntax check on PHP 7.4 to 8.4. To run the coding standards on your computer:
 
 ```bash
@@ -180,7 +244,10 @@ Automated PHPUnit tests are planned for v0.2.
 
 ## Known limitations
 
-- **Classic checkout only.** The Checkout block (Store API) is not supported yet. The plugin declares itself not compatible with it, so WooCommerce shows a warning. Planned for v0.3.
+- **Blocking works with the classic checkout only.** On the Checkout block (Store API) the duplicate is still created, but flag mode puts it On hold. The plugin still declares itself not compatible with the Checkout block, so WooCommerce shows a warning. Blocking for the Checkout block is planned for v0.3.
+- Flag mode runs after payment, so a card may already be charged twice and the customer may already have the "order received" email for the second order. The store owner still needs to refund it. Flag mode makes sure it is noticed and not shipped.
+- Flag mode runs in the same request, right after the order becomes paid. Other code that runs at the exact moment an order becomes Processing (for example a plugin that pushes the order to a warehouse instantly) runs before it. Services that pick up orders a little later, or check the status again before shipping, see On hold.
+- The second check uses Action Scheduler, which runs on WP-Cron. On a store where WP-Cron does not run, orders paid at the very same moment may not be flagged.
 - Only shopper checkouts are checked. Orders created by admins, REST API orders and subscription renewals do not go through the shopper checkout.
 - Duplicates created by payment gateway webhooks are the gateway's job, not this plugin's.
 - Two guests sharing one email count as one customer (see above).
