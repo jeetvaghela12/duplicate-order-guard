@@ -11,7 +11,7 @@ Two modes:
 
 Without Duplicate Order Guard you will often see more than one order created
 by the classic checkout. With it, exactly one request succeeds and the others
-are blocked. Blocking does not cover the Store API yet (planned for v0.3), but
+are blocked. Blocking does not cover the Store API yet (planned for v0.4), but
 with flag mode on, every extra order is put On hold.
 
 Example (wp-env):

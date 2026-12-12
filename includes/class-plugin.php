@@ -55,7 +55,7 @@ final class Plugin {
 	 * Tell WooCommerce which of its features we support.
 	 *
 	 * HPOS (custom order tables): yes, because we only use WooCommerce CRUD functions.
-	 * Block checkout: not yet. It is planned for v0.3, so we declare it as
+	 * Block checkout: not yet. It is planned for v0.4, so we declare it as
 	 * not compatible and WooCommerce shows a warning to the store owner.
 	 *
 	 * @return void

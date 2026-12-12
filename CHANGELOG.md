@@ -4,6 +4,8 @@ All notable changes to this project are listed here. The format is based on [Kee
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-12
+
 ### Added
 
 - `tools/double-submit.py`, a small script that sends the same checkout several times at once, to reproduce the problem and check the fix.
@@ -46,5 +48,6 @@ All notable changes to this project are listed here. The format is based on [Kee
 - Fail open: database errors are logged and the checkout is allowed.
 - HPOS compatibility declared. The Checkout block is declared not compatible yet.
 
-[Unreleased]: https://github.com/jeetvaghela12/duplicate-order-guard/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/jeetvaghela12/duplicate-order-guard/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/jeetvaghela12/duplicate-order-guard/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/jeetvaghela12/duplicate-order-guard/releases/tag/v0.1.0

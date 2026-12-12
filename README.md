@@ -271,11 +271,11 @@ composer install
 composer lint
 ```
 
-Automated PHPUnit tests are planned for v0.2.
+Automated PHPUnit tests are planned for v0.3.
 
 ## Known limitations
 
-- **Blocking works with the classic checkout only.** On the Checkout block (Store API) the duplicate is still created, but flag mode puts it On hold. The plugin still declares itself not compatible with the Checkout block, so WooCommerce shows a warning. Blocking for the Checkout block is planned for v0.3.
+- **Blocking works with the classic checkout only.** On the Checkout block (Store API) the duplicate is still created, but flag mode puts it On hold. The plugin still declares itself not compatible with the Checkout block, so WooCommerce shows a warning. Blocking for the Checkout block is planned for v0.4.
 - Flag mode runs after payment, so a card may already be charged twice and the customer may already have the "order received" email for the second order. The store owner still needs to refund it. Flag mode makes sure it is noticed and not shipped.
 - Flag mode runs in the same request, right after the order becomes paid. Other code that runs at the exact moment an order becomes Processing (for example a plugin that pushes the order to a warehouse instantly) runs before it. Services that pick up orders a little later, or check the status again before shipping, see On hold.
 - The second check uses Action Scheduler, which runs on WP-Cron. On a store where WP-Cron does not run, orders paid at the very same moment may not be flagged.
@@ -283,13 +283,14 @@ Automated PHPUnit tests are planned for v0.2.
 - Duplicates created by payment gateway webhooks are the gateway's job, not this plugin's.
 - Two guests sharing one email count as one customer (see above).
 - If a checkout fails after our check for another reason, for example the payment gateway throws an error, the same cart is held for up to the lock time (15 seconds by default).
-- Expired rows are re-used but not yet deleted, and the table and settings stay after the plugin is deleted. Daily cleanup and uninstall cleanup come in v0.2.
+- Expired rows are re-used but not yet deleted, and the table and settings stay after the plugin is deleted. Daily cleanup and uninstall cleanup come in v0.3.
 
 ## Roadmap
 
-- **v0.2:** PHPUnit tests, a blocked attempts page, private order notes, daily cleanup, uninstall cleanup, privacy policy text.
-- **v0.3:** Checkout block (Store API) support with the same rules, plus tests.
-- **v0.4:** WP-CLI commands, translation file, `readme.txt` for the WordPress.org plugin directory.
+- **v0.2 (released):** Flag mode for the classic checkout and the Checkout block, and flagged orders for AI agents through WooCommerce abilities.
+- **v0.3:** PHPUnit tests, a blocked attempts page, daily cleanup, uninstall cleanup, privacy policy text.
+- **v0.4:** Blocking on the Checkout block (Store API) with the same rules, plus tests.
+- **v0.5:** WP-CLI commands, translation file, `readme.txt` for the WordPress.org plugin directory.
 
 ## License
 
