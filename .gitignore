@@ -19,3 +19,4 @@ Thumbs.db
 # Coding standards tools (composer install)
 /vendor/
 composer.lock
+.wp-env.override.json
