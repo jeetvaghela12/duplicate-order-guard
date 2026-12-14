@@ -4,6 +4,11 @@ All notable changes to this project are listed here. The format is based on [Kee
 
 ## [Unreleased]
 
+### Added
+
+- PHPUnit tests: 44 tests for the fingerprint, the database table, the checkout guard's decision rules, flag mode, the settings, and the agent field and filter. They run against real WordPress and WooCommerce, with HPOS order tables (`WC_HPOS=1`) or the older posts storage.
+- `composer test` runs them.
+
 ### Changed
 
 - AI agents: pick the field schema key for the running WooCommerce version (`schema` before 11.4, `output_schema` from 11.4) instead of passing both, as the WooCommerce team suggested in woocommerce/woocommerce#70044.

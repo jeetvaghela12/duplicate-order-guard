@@ -273,7 +273,25 @@ composer install
 composer lint
 ```
 
-Automated PHPUnit tests are planned for v0.3.
+### Automated tests (PHPUnit)
+
+The `tests/` folder has 44 PHPUnit tests. They check the fingerprint, the database table, the checkout guard's decision rules, flag mode (most of F1 to F13 above), the settings, and the agent field and filter. They run against real WordPress and WooCommerce, with the HPOS order tables and with the older posts storage.
+
+To run them with wp-env. They use the separate tests site (port 8889), so your development site is not touched:
+
+```bash
+wp-env start
+wp-env run tests-cli --env-cwd=wp-content/plugins/duplicate-order-guard composer install
+wp-env run tests-cli --env-cwd=wp-content/plugins/duplicate-order-guard -- php -d memory_limit=512M vendor/bin/phpunit
+```
+
+To run them with the HPOS order tables:
+
+```bash
+wp-env run tests-cli --env-cwd=wp-content/plugins/duplicate-order-guard -- env WC_HPOS=1 php -d memory_limit=512M vendor/bin/phpunit
+```
+
+Without wp-env, set `WP_TESTS_DIR` to a WordPress test library and put WooCommerce in that site's plugins folder (or set `WOOCOMMERCE_DIR`), then run `composer test`.
 
 ## Known limitations
 
@@ -290,7 +308,7 @@ Automated PHPUnit tests are planned for v0.3.
 ## Roadmap
 
 - **v0.2 (released):** Flag mode for the classic checkout and the Checkout block, and flagged orders for AI agents through WooCommerce abilities.
-- **v0.3:** PHPUnit tests, a blocked attempts page, daily cleanup, uninstall cleanup, privacy policy text.
+- **v0.3:** PHPUnit tests (44 so far, next: run them in GitHub Actions), a blocked attempts page, daily cleanup, uninstall cleanup, privacy policy text.
 - **v0.4:** Blocking on the Checkout block (Store API) with the same rules, plus tests.
 - **v0.5:** WP-CLI commands, translation file, `readme.txt` for the WordPress.org plugin directory.
 
