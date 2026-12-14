@@ -28,6 +28,16 @@ abstract class Test_Case extends \WP_UnitTestCase {
 		foreach ( array( 'enabled', 'mode', 'flag_enabled', 'window_minutes', 'lock_seconds', 'paid_statuses', 'include_shipping' ) as $name ) {
 			delete_option( Settings::PREFIX . $name );
 		}
+
+		// The wp-env tests site runs on localhost:8889, so WordPress would send
+		// email from wordpress@localhost. That is not a valid address, and
+		// wp_mail() refuses to send. Use a valid sender so emails can be checked.
+		add_filter(
+			'wp_mail_from',
+			static function () {
+				return 'wordpress@example.org';
+			}
+		);
 	}
 
 	/**

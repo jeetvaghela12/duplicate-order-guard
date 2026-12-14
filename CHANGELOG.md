@@ -13,6 +13,7 @@ All notable changes to this project are listed here. The format is based on [Kee
 
 - AI agents: pick the field schema key for the running WooCommerce version (`schema` before 11.4, `output_schema` from 11.4) instead of passing both, as the WooCommerce team suggested in woocommerce/woocommerce#70044.
 - README: say clearly that the Extensible abilities API is experimental and should not be relied on in production yet.
+- wp-env now starts the tests site too (port 8889). The PHPUnit tests run there, in its own database, so they never touch the development site.
 
 ## [0.2.0] - 2026-12-12
 
