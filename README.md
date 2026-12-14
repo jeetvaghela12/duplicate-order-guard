@@ -121,7 +121,9 @@ For example, "show me orders that may be duplicates" becomes:
 
 Each order in the answer then has `"extensions": { "duplicate_order_guard": { "duplicate_of": 12 } }`. With the feature off, nothing changes.
 
-WooCommerce 11.3 and 11.4 expect the field schema under different names (`schema` and `output_schema`). The plugin passes both, so it works on both versions.
+WooCommerce 11.3 and 11.4 expect the field schema under different names (`schema` and `output_schema`). The plugin checks the WooCommerce version and uses the right one, as the WooCommerce team suggested in [discussion #70044](https://github.com/woocommerce/woocommerce/discussions/70044).
+
+**This WooCommerce API is experimental.** The WooCommerce team says not to rely on it in production yet, because its shape can still change between releases. Use this part of the plugin for trying things out. Flag mode itself does not depend on it.
 
 ## Design decisions and trade-offs
 

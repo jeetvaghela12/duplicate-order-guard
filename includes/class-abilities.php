@@ -45,7 +45,7 @@ final class Abilities {
 	 * @return void
 	 */
 	public static function register_order_extensions() {
-		if ( ! class_exists( ExtensibleAbilities::class ) ) {
+		if ( ! class_exists( ExtensibleAbilities::class ) || ! defined( 'WC_VERSION' ) ) {
 			return;
 		}
 
@@ -55,15 +55,22 @@ final class Abilities {
 			'description' => __( 'ID of the earlier paid order that this order seems to repeat. Duplicate Order Guard put this order on hold so a person can compare the two orders before shipping or refunding. Missing when the order was not flagged.', 'duplicate-order-guard' ),
 		);
 
+		/*
+		 * WooCommerce 11.3 reads the field schema from "schema". 11.4 renamed it
+		 * to "output_schema" (woocommerce/woocommerce#70442), and each version
+		 * refuses the other key. The API is experimental, so pick the key for
+		 * the running version, as the WooCommerce team suggested in
+		 * woocommerce/woocommerce#70044.
+		 */
+		$schema_key = version_compare( WC_VERSION, '11.4', '>=' ) ? 'output_schema' : 'schema';
+
 		ExtensibleAbilities::register_field(
 			array(
-				'resource'      => 'order',
-				'namespace'     => self::NAMESPACE_SLUG,
-				'field'         => 'duplicate_of',
-				// WooCommerce 11.3 reads "schema". WooCommerce 11.4 renamed it to "output_schema".
-				'schema'        => $field_schema,
-				'output_schema' => $field_schema,
-				'get_callback'  => array( __CLASS__, 'get_duplicate_of' ),
+				'resource'     => 'order',
+				'namespace'    => self::NAMESPACE_SLUG,
+				'field'        => 'duplicate_of',
+				$schema_key    => $field_schema,
+				'get_callback' => array( __CLASS__, 'get_duplicate_of' ),
 			)
 		);
 
